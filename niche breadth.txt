@@ -1,0 +1,16 @@
+#使用 EcolUtils 包函数 spec.gen() 实现 Specialist/Generalist species 的划分
+#详情加载 EcolUtils 包后 ?spec.gen
+#devtools::install_github('GuillemSalazar/EcolUtils')
+rm(list=ls())
+library(EcolUtils)
+dy <- read.table("D:/Fig.2/泛化特化/fun/fun.g.txt", header=T,row.names = 1)
+dy = t(dy)
+#niche.width.method = 'levins'，基于 Levins（1968）的公式计算生态位宽度指数；若要计算 Shannon 生态位宽度指数可修改此参数
+#n = 1000，随机化重排 1000 次
+#probs = c(0.025, 0.975)，计算双侧 95% 置信区间为准划分
+set.seed(123)
+spec_gen <- spec.gen(dy, niche.width.method = 'levins', perm.method = 'quasiswap', n = 1000, probs = c(0.025, 0.975))
+tail(spec_gen)
+
+#输出 Specialist/Generalist species 的划分
+write.table(spec_gen, 'Fun.spec_gen.txt', sep = '\t', col.names = NA, quote = FALSE)

@@ -1,0 +1,93 @@
+# 加载所需的R包
+library(tidyverse)
+library(microeco)
+library(magrittr)
+library(patchwork)
+library(tidygraph)
+library(ggfun)
+library(ggplot2)
+
+# 读取数据
+otu <- read.csv("D:/Fig. 1/lefse/bac/OTU.csv", row.names = 1)
+head(otu)
+
+group <- read.csv("D:/Fig. 1/lefse/bac/Group.csv", row.names = 1)
+head(group)
+
+tax <- read.csv("D:/Fig. 1/lefse/bac/Tax.csv", row.names = 1)
+head(tax)
+
+# 检查 sample_table 的行名是否为样本名
+if (!all(rownames(group) == colnames(otu))) {
+  stop("The row names of sample_table are not sample names!")
+}
+
+# 如果需要，可以使用以下代码重置 otu_table 的列名以匹配 sample_table 的行名
+colnames(otu) <- rownames(group)
+
+# 创建 microeco 对象
+dataset <- microtable$new(sample_table = group,
+                          otu_table = otu,
+                          tax_table = tax)
+dataset
+
+# 进行 lefse 分析
+t1 <- trans_diff$new(dataset = dataset,
+                     method = "rf", # rf，lefse
+                     filter_thres = 0, # 丰度阈值，设置为多少后低于那个数值的将被自动过滤
+                     nresam = 0.6667, # 每次 bootstrap 中使用的样本数比率
+                     boots = 30, # 测试数，默认30
+                     metagenomeSeq_count = 1, # 也是过滤样本的默认为1
+                     ALDEx2_sig = c("wi.eBH", "kw.eBH"), # 显著性赋值，根据 method 自动选择
+                     group = "group",
+                     p_adjust_method = "BH", # 默认是 fdr，“holm”, “hochberg”, “hommel”, “bonferroni”, “BH”, “BY”
+                     lefse_min_subsam = 10, # 默认是10，进行这个分析所需的样本数
+                     alpha = 0.05, # 显著性阈值
+                     lefse_subgroup = NULL,
+                     taxa_level = "genus" # 选择分类水平
+)
+
+# 绘制分类群的丰度
+p1 = t1$plot_diff_abund(
+  use_number = 1:20,
+  color_values = c("#DE7833", "#912C2C"), # 颜色
+  select_taxa = NULL,
+  simplify_names = TRUE, # 默认值为 TRUE。是否使用简化的分类名称。
+  keep_prefix = FALSE, # 默认值为 TRUE。是否保留分类前缀。
+  group_order = NULL, # 默认值为 TRUE。是否在图中添加显著性标签。
+  order_x_mean = TRUE, # 默认值为 TRUE。是否根据组的均值从大到小对 x 轴进行排序。
+  coord_flip = TRUE, # 默认值为 TRUE。是否翻转笛卡尔坐标系，使水平变为垂直，垂直变为水平。
+  add_sig = TRUE,
+  xtext_angle = 45,
+  xtext_size = 13,
+  ytitle_size = 17
+)
+p1
+# LDA 评分图加显著性
+p2 = t1$plot_diff_bar(
+  color_values = c("#DE7833", "#912C2C"), # 颜色
+  color_group_map = TRUE, # 默认值为 FALSE。当设置为 TRUE 时，将根据对象中的 group_order 来提取颜色，以确保即使某些组在图表中未显示，其颜色也会保持一致。
+  use_number = 1:20, # 默认值为1到10的数值向量。这是用于绘图中的分类编号
+  threshold = NULL, # 默认值为 NULL。这是一个阈值，用于选择指标，例如 LDA 得分大于等于3的 LEfSe 分析
+  select_group = NULL, # 默认值为 NULL。当生成多个比较时，用于选择配对组。
+  keep_full_name = FALSE, # 默认值为 FALSE。是否保留分类的完整谱系名称。
+  keep_prefix = FALSE, # 默认值为 TRUE。是否保留分类前缀，例如 "g__"
+  group_order = NULL,
+  group_aggre = TRUE, # 默认值为 TRUE。是否为每个组聚合特征。
+  group_two_sep = TRUE, # 默认值为 TRUE。当总共只有两个组时，是否在坐标轴的相对侧显示这两个组的特征。
+  coord_flip = TRUE, # 默认值为 TRUE。是否翻转笛卡尔坐标系，使水平变为垂直，垂直变为水平。
+  add_sig = TRUE, # 默认值为 FALSE。是否在条形图上方添加显著性标签（星号）。
+  add_sig_increase = 0.1, # 默认值为 0.1。
+  add_sig_text_size = 5, # 默认值为 5。当 add_sig=TRUE 时，添加的显著性标签的大小。
+  xtext_angle = 45,
+  xtext_size = 10,
+  axis_text_y = 12,
+  heatmap_cell = "P.unadj", # 默认值为 "P.unadj"。当方法中发现带有多个因素的公式时，为热图单元格的数据列。
+  heatmap_sig = "Significance", # 默认值为 "Significance"。为热图的显著性标签的数据列。
+  heatmap_x = "Factors",
+  heatmap_y = "Taxa",
+  heatmap_lab_fill = "P value" # 默认值为 "P value"。热图的图例标题。
+)
+p2
+ggsave("丰富差异.pdf",p1,height= 8,width = 10)
+ggsave("LDA.pdf",p2,height= 10,width = 8)

@@ -1,0 +1,47 @@
+library(rdacca.hp)
+# 首先将多个解释变量矩阵放在一个列表（list）中，例如本示例的环境变量矩阵和地理坐标矩阵
+mite = read.table("D:/Fig. 2/VPA/fun/fun.s.txt", row.names = 1)
+env1 = read.table("D:/Fig. 2/VPA/fun/Plant.txt", row.names = 1)
+env2 = read.table("D://Fig. 2/VPA/fun/Soil.txt", row.names = 1)
+# Z-score标准化
+#env1 <- scale(env1) 
+#env2 <- scale(env2)
+#env3 <- scale(env3)
+
+
+iv <- list(env1 = env1, env2 = env2)
+
+# 使用层次分割，分解地理变量因素以及环境因素对甲螨物种丰度的影响的贡献
+
+# RDA，本示例计算校正后的 R2，RDA 默认使用 Ezekiel 公式计算调整后的 R2
+mite.rda.hp2 <- rdacca.hp(mite, iv, method = 'RDA', var.part = TRUE, type = 'adjR2', scale = FALSE)
+mite.rda.hp2
+plot(mite.rda.hp2)
+# 设置随机种子以确保结果可重复
+set.seed(123)
+
+# 进行冗余分析（RDA）的置换检验
+permu_hp <- permu.hp(dv = mite, iv = env2, method = 'RDA', type = 'adjR2', permutations = 999)
+
+# 输出结果
+print(permu_hp)
+
+# 将结果保存为CSV文件
+#write.csv(permu_hp, 'permu_hp.csv')
+
+# 准备数据用于绘图
+permu_hp$Variables <- rownames(permu_hp)
+permu_hp$p <- unlist(lapply(as.character(permu_hp$'Pr(>I)'), function(x) unlist(strsplit(x, ' '))[2]))
+
+# 加载ggplot2包
+library(ggplot2)
+
+# 绘制柱状图
+ggplot(permu_hp, aes(x = Variables, y = Individual)) +
+  geom_col() +
+  geom_text(aes(label = p), vjust = -0.3) +
+  theme_minimal() +
+  labs(title = "Permutation Test Results for RDA",
+       x = "Environmental Variables",
+       y = "Individual Contribution")
+ggsave("f.soil.pdf",height= 5,width = 10)

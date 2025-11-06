@@ -1,0 +1,50 @@
+#devtools::install_github("Hy4m/linkET", force = TRUE)
+# 加载所需的R包
+library(ggcor)
+library(linkET)
+library(ggplot2)
+library(dplyr)
+library(vegan)
+# 加载示例数据
+varechem = read.table("D:/Fig. 2/mantel/env.txt", row.names = 1, head = T)
+varespec = read.table("D:/Fig. 2/mantel/spe.txt", row.names = 1, head = T)
+# 进行Mantel分析
+mantel <- mantel_test(varespec, varechem,
+                      spec_select = list(BS = 1:5,
+                                         FS = 6:10)) %>%
+  mutate(rd = cut(r, breaks = c(-Inf, 0.2, 0.4, Inf),
+                  labels = c("< 0.2", "0.2 - 0.4", ">= 0.4")),
+         pd = cut(p, breaks = c(-Inf, 0.01, 0.05, Inf),
+                  labels = c("< 0.01", "0.01 - 0.05", ">= 0.05")))
+
+# 绘制热图
+p1 = qcorrplot(correlate(varechem), type = "lower", diag = FALSE) +
+  geom_circle2() +
+  geom_couple(aes(colour = pd, size = rd),
+              data = mantel,
+              curvature = nice_curvature()) +
+  scale_fill_gradient2( high = '#e84e35', mid = '#6b6bcb',low = '#3ee6b1')+
+  scale_size_manual(values = c(0.6, 1, 1.5)) +
+  scale_colour_manual(values = c("#1697a5", "#615d87", "grey")) +
+  guides(size = guide_legend(title = "Mantel's r",
+                             override.aes = list(colour = "grey35"),
+                             order = 2),
+         colour = guide_legend(title = "Mantel's p",
+                               override.aes = list(size = 3),
+                               order = 1),
+         fill = guide_colorbar(title = "Pearson's r", order = 3)) +
+  theme(text = element_text(size = 16, family = "serif"),
+        plot.title = element_text(size = 16, colour = "black", hjust = 0.5),
+        legend.title = element_text(color = "black", size = 16),
+        legend.text = element_text(color = "black", size = 16),
+        axis.text.y = element_text(size = 16, color = "black", vjust = 0.5, hjust = 1, angle = 0),
+        axis.text.x = element_text(size = 16, color = "black", vjust = 0.5, hjust = 0.5, angle = 0))
+p1
+p2 <- p1 +
+  geom_mark(size = 4,
+            only_mark = T,
+            sig_level = c(0.05, 0.01, 0.001),
+            sig_thres = 0.05,
+            colour = 'white')
+p2
+ggsave("mantel.pdf",height= 6,width = 12)

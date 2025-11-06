@@ -1,0 +1,27 @@
+#载入ggplot2
+rm(list=ls())
+library(ggplot2)
+library(ggsignif)
+#建立数据集，横坐标为1:100，纵坐标为服从标准正态分布的随机数
+x <- seq(0,80,length=100) 
+y <- rnorm(3500,mean=0,sd=1)
+data <- read.delim("D:/Fig. 2/泛化特化/fun/散点图/f.data.txt", row.names = NULL, stringsAsFactors = FALSE)
+head(data)
+#作散点图
+p1 <- ggplot(data, aes(x=Lg, y=niche,color=TAX)) + 
+  geom_jitter(width = 0.3, size = 3)+
+  scale_color_manual(values = c("NON SIGNIFICANT" = "grey",
+                                "SPECIALIST" = "#77dab4",
+                                "GENERALIST" = "#9bf3ff"))+
+  # 添加文本标注
+  geom_text(data = subset(data, Name %in% c("g__Neonectria", "g__Mortierella",
+                                            "g__Hygrocybe","g__Dactylonectria",
+                                            "g__Clavaria")),
+            aes(label = Name),
+            color = "black",    # 设置标注文字颜色
+            size = 2,           # 设置标注文字大小
+            nudge_x = 0.0001,        # X轴方向偏移
+            nudge_y = 0.0001,       # Y轴方向偏移
+            check_overlap = TRUE) # 防止文字重叠
+p1
+ggsave("nich.Scatter.pdf",height= 5,width = 10)

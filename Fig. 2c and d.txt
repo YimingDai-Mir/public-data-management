@@ -1,0 +1,34 @@
+# 加载必要的库
+library(randomForest)
+library(rfPermute)
+library(ggplot2)
+
+# 读取数据
+df <- read.csv("D:/Fig. 2/RanFor/数据处理/b_env.csv", row.names = 1)
+
+# 设置随机种子，使结果能够重现
+set.seed(1234)
+
+# 使用随机森林进行预测
+rf_results <- rfPermute(df$F.DIS ~ ., data = df, importance = TRUE, ntree = 1000, num.cores = 15)
+
+# 提取重要性指标
+predictor_var <- data.frame(importance(rf_results, scale = TRUE), check.names = FALSE)
+predictor_sig <- as.data.frame((rf_results$pval)[, , 2])
+colnames(predictor_sig) <- c("sig", "other")
+
+# 对结果进行排序，然后合并显著性和IncMSE结果
+predictor_var <- predictor_var[order(as.factor(row.names(predictor_var))), ]
+predictor_sig <- predictor_sig[order(as.factor(row.names(predictor_sig))), ]
+
+# 合并显著因子和解释率表，标记显著性
+df_pre <- cbind(predictor_var, predictor_sig)
+df_pre$sig[df_pre$sig >= 0.05] <- 0
+df_pre$sig[df_pre$sig >= 0.01] <- "*"
+df_pre$sig[df_pre$sig >= 0.001] <- "**"
+df_pre$sig[df_pre$sig == 0] <- ""
+
+# 进行排序
+df_pre <- df_pre[order(df_pre$`%IncMSE`, decreasing = TRUE), ]
+write.table(df_pre, 'BAC.df_pre.txt', sep = '\t', col.names = NA, quote = FALSE)
+
